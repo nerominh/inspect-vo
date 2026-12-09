@@ -10,7 +10,7 @@ import pytest
 
 from inspect_vo import cli
 from inspect_vo.calibrate import (board_points, calibrate_from_video, calibrate_points, detect, make_board,
-                                  collect_views, read_calib, run, scale_intrinsics, select_views, write_calib)
+                                  read_calib, run, scale_intrinsics, select_views)
 
 W, H = 1280, 720
 K_TRUE = np.array([[900.0, 0, 642.0], [0, 900.0, 358.0], [0, 0, 1]])
@@ -152,4 +152,23 @@ def test_free_k3_extrapolation_is_flagged(tmp_path):
               free_k3=True)
     assert not res.edges_ok and res.quality == "poor"
     rec = json.loads((tmp_path / "c" / "freek3.json").read_text())
-    assert rec["notes"] == res.notes an
+    assert rec["notes"] == res.notes and rec["notes"] and rec["capture_notes"] == ""
+
+
+def test_planned_interface_calibrate_from_video(tmp_path):
+    """The function the skeleton planned: (K, dist, rms) straight from a video."""
+    video = tmp_path / "calib.mp4"
+    render_video(video)
+    K, dist, rms = calibrate_from_video(video, 25.0, (9, 6), max_frames=30)
+    assert K.shape == (3, 3) and dist.shape == (5,)
+    assert K[0, 0] == pytest.approx(900.0, rel=0.02) and rms < 1.0
+
+
+def test_cli_calibrate_and_board(tmp_path, capsys):
+    video = tmp_path / "calib.mp4"
+    render_video(video)
+    out = tmp_path / "calib" / "test_phone_720p_30.txt"
+    assert cli.main(["calibrate", str(video), "--square-mm", "25", "--out", str(out), "--every", "1"]) == 0
+    assert out.exists() and "QUALITY:" in capsys.readouterr().out
+    assert cli.main(["board", "--out", str(tmp_path / "board.png")]) == 0
+    assert (tmp_path / "board.png").exists()

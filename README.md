@@ -57,14 +57,14 @@ Keep the videos in `~/data/pilot/`, not in git.
 | # | Step | Module | What it does | Done when | Status |
 |---|---|---|---|---|---|
 | 0 | Repository skeleton | the whole repo | Package, CLI, tests, configs | `pytest` passes and `inspect-vo --help` works | ✅ |
-| 1 | Calibrate | `inspect_vo/calibrate.py` | Checkerboard video → intrinsics and distortion, saved in DPVO's format `fx fy cx cy k1 k2 p1 p2 k3` | Calib file exists and the reprojection error is under ~0.5 px | 🟡 code + tests done ([guide](docs/CALIBRATION.md)); needs a real phone video |
-| 2 | Ingest | `inspect_vo/ingest.py` | Video content hash; table of frame index → **real source timestamp**, so tags point back to the exact moment | Hash and frame table exist for the pilot video | ⬜ |
+| 1 | Calibrate | `inspect_vo/calibrate.py` | Checkerboard video → intrinsics and distortion, saved in DPVO's format `fx fy cx cy k1 k2 p1 p2 k3` | Calib file exists and the reprojection error is under ~0.5 px | 🟡 code + tests merged into `main` ([guide](docs/CALIBRATION.md)); needs a real phone video |
+| 2 | Ingest | `inspect_vo/ingest.py` | Video content hash; table of frame index → **real source timestamp**, so tags point back to the exact moment | Hash and frame table exist for the pilot video | 🟡 code + tests merged into `main` ([guide](docs/INGEST.md)); needs a pilot video |
 | 3 | Run DPVO | `inspect_vo/trajectory.py` | Feed our frames and calibration to DPVO's Python API; save poses (TUM format) and the point cloud; repeated runs | Trajectory file exists for the pilot video (look at it with DPVO's `demo.py` first) | ⬜ |
 | 4 | Detect failures | `inspect_vo/failures.py` | Flag sudden pose jumps (impossible speed or rotation) and split the path into trustworthy segments | A deliberately shaken test video gets split | ⬜ |
 | 5 | Scale to metres | `inspect_vo/scale.py` | Two frames plus their real distance → scale factor applied to the whole path | The pilot's two floor marks come out at the measured distance (±) | ⬜ |
 | 6 | Flatten | `inspect_vo/flatten.py` | Fit a plane to the path, take its least-varying axis as "up", project to 2D; write `map.json` and `map.png` | The pilot's map looks like the corridor | ⬜ |
 | 7 | Batch + manifest | `inspect_vo/cli.py`, `inspect_vo/manifest.py` | One command runs steps 2–6 on many videos; writes a manifest per run (video hash, calibration, DPVO commit and weights, config, seed); one failed video does not stop the batch | A batch of 2+ videos produces outputs and manifests | ⬜ |
-| 8 | Tests | `tests/` | Scale and flatten on synthetic paths with known answers; calibration parsing; timestamp → frame mapping | All tests pass, none skipped | ⬜ |
+| 8 | Tests | `tests/` | Scale and flatten on synthetic paths with known answers; calibration parsing; timestamp → frame mapping | All tests pass, none skipped | 🟡 CLI, calibration, and ingest tests pass (16 passed, 3 skipped for steps 4–6) |
 | 9 | Viewer | `viewer/` | Static web page: video and map side by side; scrubbing moves a dot on the map; tag, note, export report. No GPU needed | Tag the pilot's floor marks and export a report | ⬜ |
 | 10 | Evaluation | `evaluation/` | Tag error vs. tape-measured marks, loop error, drift vs. distance walked | Runs on the full recording campaign | ⬜ |
 
@@ -124,7 +124,7 @@ Everything runs in **Linux** (WSL Ubuntu on Windows laptops, or the supervisor's
 ```bash
 inspect-vo board     --out board.png                                   # printable checkerboard (built)
 inspect-vo calibrate ~/data/pilot/checkerboard.mp4 --square-mm 25 --out calib/phone_minh.txt   # (built)
-inspect-vo ingest    ~/data/pilot/corridor.mp4 --out outputs/corridor/
+inspect-vo ingest    ~/data/pilot/corridor.mp4 --out outputs/corridor/                      # (built)
 inspect-vo track     outputs/corridor/ --calib calib/phone_minh.txt --runs 5
 inspect-vo scale     outputs/corridor/ --frames 120 840 --distance-m 10.0
 inspect-vo flatten   outputs/corridor/
