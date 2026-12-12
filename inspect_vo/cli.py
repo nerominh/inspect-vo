@@ -45,6 +45,39 @@ def _ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _track(args: argparse.Namespace) -> int:
+    from inspect_vo.trajectory import load_dpvo_settings, run_trials
+    try:
+        settings = load_dpvo_settings(Path(args.config) if args.config else None)
+        runs = args.runs if args.runs is not None else settings["runs"]
+        network = Path(args.network).expanduser() if args.network else settings.get("network")
+        dpvo_config = Path(args.dpvo_config).expanduser() if args.dpvo_config else settings.get("config")
+        dpvo_repo = Path(args.dpvo_repo).expanduser() if args.dpvo_repo else settings.get("repo")
+        resize = args.scale if args.scale is not None else settings.get("scale", 1.0)
+        buffer_size = args.buffer_size if args.buffer_size is not None else settings.get("buffer_size")
+        if network is None or dpvo_config is None:
+            raise ValueError("DPVO `network` and `config` must be provided via CLI flags or pipeline config.")
+        outputs = run_trials(
+            Path(args.workdir),
+            Path(args.calib),
+            network,
+            dpvo_config,
+            runs=runs,
+            base_seed=args.seed,
+            save_points=not args.no_points,
+            resize=resize,
+            allow_rotated=args.allow_rotated,
+            dpvo_repo=dpvo_repo,
+            buffer_size=buffer_size,
+        )
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"Track failed: {exc}", file=sys.stderr)
+        return 1
+    for traj_path in outputs:
+        print(f"Wrote {traj_path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inspect-vo",
@@ -80,10 +113,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("track", help="step 3: run DPVO on an ingested video")
     p.add_argument("workdir", help="directory written by `ingest`")
-    p.add_argument("--calib", required=True)
-    p.add_argument("--runs", type=int, default=5, help="repeated DPVO runs (default 5)")
-    p.add_argument("--config", default="configs/default.yaml")
-    p.set_defaults(func=_not_built(3, "inspect_vo/trajectory.py"))
+    p.add_argument("--calib", required=True, help="camera calibration file (.txt)")
+    p.add_argument("--runs", type=int, default=None, help="repeated DPVO runs (default from config)")
+    p.add_argument("--config", default=None, help="pipeline config YAML (default: configs/default.yaml)")
+    p.add_argument("--network", default=None, help="DPVO weights path (overrides config dpvo.network)")
+    p.add_argument("--dpvo-config", default=None, help="DPVO config YAML (overrides config dpvo.config)")
+    p.add_argument("--dpvo-repo", default=None, help="DPVO checkout path (overrides config dpvo.repo)")
+    p.add_argument("--scale", type=float, default=None, help="optional frame resize factor before DPVO (default: 1.0)")
+    p.add_argument("--seed", type=int, default=None, help="base random seed; run i uses seed + i")
+    p.add_argument("--buffer-size", type=int, default=None, help="override DPVO keyframe BUFFER_SIZE")
+    p.add_argument("--no-points", action="store_true", help="skip writing sparse points.ply")
+    p.add_argument("--allow-rotated", action="store_true", help="allow videos with non-zero ingest display rotation")
+    p.set_defaults(func=_track)
 
     p = sub.add_parser("scale", help="step 5: scale the path to metres from one known distance")
     p.add_argument("workdir")

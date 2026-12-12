@@ -59,7 +59,7 @@ Keep the videos in `~/data/pilot/`, not in git.
 | 0 | Repository skeleton | the whole repo | Package, CLI, tests, configs | `pytest` passes and `inspect-vo --help` works | ✅ |
 | 1 | Calibrate | `inspect_vo/calibrate.py` | Checkerboard video → intrinsics and distortion, saved in DPVO's format `fx fy cx cy k1 k2 p1 p2 k3` | Calib file exists and the reprojection error is under ~0.5 px | 🟡 code + tests merged into `main` ([guide](docs/CALIBRATION.md)); needs a real phone video |
 | 2 | Ingest | `inspect_vo/ingest.py` | Video content hash; table of frame index → **real source timestamp**, so tags point back to the exact moment | Hash and frame table exist for the pilot video | 🟡 code + tests merged into `main` ([guide](docs/INGEST.md)); needs a pilot video |
-| 3 | Run DPVO | `inspect_vo/trajectory.py` | Feed our frames and calibration to DPVO's Python API; save poses (TUM format) and the point cloud; repeated runs | Trajectory file exists for the pilot video (look at it with DPVO's `demo.py` first) | ⬜ |
+| 3 | Run DPVO | `inspect_vo/trajectory.py` | Feed our frames and calibration to DPVO's Python API; save poses (TUM format) and the point cloud; repeated runs | Trajectory file exists for the pilot video (look at it with DPVO's `demo.py` first) | 🟡 code + tests done on `feat/trajectory` ([guide](docs/TRAJECTORY.md)); needs a pilot video |
 | 4 | Detect failures | `inspect_vo/failures.py` | Flag sudden pose jumps (impossible speed or rotation) and split the path into trustworthy segments | A deliberately shaken test video gets split | ⬜ |
 | 5 | Scale to metres | `inspect_vo/scale.py` | Two frames plus their real distance → scale factor applied to the whole path | The pilot's two floor marks come out at the measured distance (±) | ⬜ |
 | 6 | Flatten | `inspect_vo/flatten.py` | Fit a plane to the path, take its least-varying axis as "up", project to 2D; write `map.json` and `map.png` | The pilot's map looks like the corridor | ⬜ |
@@ -125,7 +125,7 @@ Everything runs in **Linux** (WSL Ubuntu on Windows laptops, or the supervisor's
 inspect-vo board     --out board.png                                   # printable checkerboard (built)
 inspect-vo calibrate ~/data/pilot/checkerboard.mp4 --square-mm 25 --out calib/phone_minh.txt   # (built)
 inspect-vo ingest    ~/data/pilot/corridor.mp4 --out outputs/corridor/                      # (built)
-inspect-vo track     outputs/corridor/ --calib calib/phone_minh.txt --runs 5
+inspect-vo track     outputs/corridor/ --calib calib/phone_minh.txt --runs 5                  # (built)
 inspect-vo scale     outputs/corridor/ --frames 120 840 --distance-m 10.0
 inspect-vo flatten   outputs/corridor/
 inspect-vo run       ~/data/pilot/*.mp4 --calib calib/phone_minh.txt   # steps 2–6 in one go
