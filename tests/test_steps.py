@@ -14,9 +14,30 @@ import pytest
 pending = pytest.mark.skip(reason="step not built yet")
 
 
-@pending
 def test_scale_factor_recovers_known_distance():
     """Straight line, unscaled length 2.0 between frames A and B, real 10 m -> factor 5.0."""
+    import numpy as np
+
+    from inspect_vo.scale import apply_scale, scale_factor
+
+    positions = np.array([
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [2.0, 0.0, 0.0],
+        [3.0, 0.0, 0.0],
+    ])
+    factor = scale_factor(positions, frame_a=0, frame_b=2, distance_m=10.0)
+    assert factor == pytest.approx(5.0)
+    scaled = apply_scale(positions, factor)
+    assert np.linalg.norm(scaled[2] - scaled[0]) == pytest.approx(10.0)
+    assert np.linalg.norm(scaled[3] - scaled[0]) == pytest.approx(15.0)
+
+    # Diagonal 3D path: unscaled (3, 4, 0) -> length 5.0, real 12.5 m -> factor 2.5.
+    diag = np.array([[1.0, 2.0, -1.0], [4.0, 6.0, -1.0]])
+    f_diag = scale_factor(diag, frame_a=0, frame_b=1, distance_m=12.5)
+    assert f_diag == pytest.approx(2.5)
+    scaled_diag = apply_scale(diag, f_diag)
+    assert np.linalg.norm(scaled_diag[1] - scaled_diag[0]) == pytest.approx(12.5)
 
 
 @pending
