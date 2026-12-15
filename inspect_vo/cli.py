@@ -78,6 +78,28 @@ def _track(args: argparse.Namespace) -> int:
     return 0
 
 
+def _scale(args: argparse.Namespace) -> int:
+    from inspect_vo.scale import scale_workdir
+    try:
+        records = scale_workdir(
+            Path(args.workdir),
+            args.frames[0],
+            args.frames[1],
+            args.distance_m,
+            run_index=args.run,
+        )
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"Scale failed: {exc}", file=sys.stderr)
+        return 1
+    for rec in records:
+        out_path = Path(args.workdir) / "runs" / rec["run"] / rec["trajectory_file"]
+        print(
+            f"{rec['run']}: scale={rec['scale_factor']:.6f} m/unit "
+            f"(unscaled={rec['estimated_distance_unscaled']:.6f} -> {rec['distance_m']:.3f} m) -> {out_path}"
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inspect-vo",
@@ -127,11 +149,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=_track)
 
     p = sub.add_parser("scale", help="step 5: scale the path to metres from one known distance")
-    p.add_argument("workdir")
+    p.add_argument("workdir", help="directory written by `ingest` and `track`")
     p.add_argument("--frames", type=int, nargs=2, required=True, metavar=("A", "B"),
                    help="frame indices at the two ends of the known distance")
-    p.add_argument("--distance-m", type=float, required=True)
-    p.set_defaults(func=_not_built(5, "inspect_vo/scale.py"))
+    p.add_argument("--distance-m", type=float, required=True, help="real-world distance between frames A and B in metres")
+    p.add_argument("--run", type=int, default=None, help="scale only run_XX instead of all runs in workdir/runs/")
+    p.set_defaults(func=_scale)
 
     p = sub.add_parser("flatten", help="step 6: project the path to a top-down 2D map")
     p.add_argument("workdir")
