@@ -100,6 +100,25 @@ def _scale(args: argparse.Namespace) -> int:
     return 0
 
 
+def _flatten(args: argparse.Namespace) -> int:
+    from inspect_vo.flatten import flatten_workdir
+    try:
+        result = flatten_workdir(Path(args.workdir), run_index=args.run)
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"Flatten failed: {exc}", file=sys.stderr)
+        return 1
+    for rec in result["runs"]:
+        for warning in rec["warnings"]:
+            print(f"WARNING: {warning}", file=sys.stderr)
+        unit_label = "m" if rec["units"] == "metres" else "units"
+        print(
+            f"{rec['run']}: {rec['source_trajectory']} ({rec['num_frames']} frames, "
+            f"path_length={rec['path_length']:.3f} {unit_label}) -> {rec['map_json']}"
+        )
+    print(f"Selected {result['selected_run']} -> {result['map_json']}, {result['map_png']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inspect-vo",
@@ -157,8 +176,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=_scale)
 
     p = sub.add_parser("flatten", help="step 6: project the path to a top-down 2D map")
-    p.add_argument("workdir")
-    p.set_defaults(func=_not_built(6, "inspect_vo/flatten.py"))
+    p.add_argument("workdir", help="directory written by `ingest`, `track`, and optionally `scale`")
+    p.add_argument("--run", type=int, default=None, help="flatten only run_XX instead of all runs in workdir/runs/")
+    p.set_defaults(func=_flatten)
 
     p = sub.add_parser("run", help="step 7: run steps 2-6 on one or more videos")
     p.add_argument("videos", nargs="+")

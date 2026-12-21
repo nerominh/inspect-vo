@@ -40,9 +40,41 @@ def test_scale_factor_recovers_known_distance():
     assert np.linalg.norm(scaled_diag[1] - scaled_diag[0]) == pytest.approx(12.5)
 
 
-@pending
 def test_flatten_recovers_floor_plane():
     """Points on a tilted plane + small noise -> normal recovered; 2D distances preserved."""
+    import numpy as np
+
+    from inspect_vo.flatten import floor_plane, project_to_2d
+
+    rng = np.random.default_rng(7)
+    # Construct an orthonormal frame tilted in 3D space.
+    u_true = np.array([1.0, 0.2, 0.3])
+    u_true /= np.linalg.norm(u_true)
+    ref = np.array([0.0, 1.0, -0.4])
+    v_true = ref - np.dot(ref, u_true) * u_true
+    v_true /= np.linalg.norm(v_true)
+    n_true = np.cross(u_true, v_true)
+
+    uv = np.column_stack([
+        np.linspace(0.0, 10.0, 40),
+        np.sin(np.linspace(0.0, 2.0 * np.pi, 40)) * 2.5,
+    ])
+    origin = np.array([3.0, -1.5, 2.0])
+    noise = rng.normal(0.0, 0.005, size=len(uv))
+    pts_3d = origin + uv @ np.vstack([u_true, v_true]) + noise[:, None] * n_true
+
+    centroid, normal = floor_plane(pts_3d)
+    np.testing.assert_allclose(centroid, pts_3d.mean(axis=0), atol=1e-9)
+    assert np.linalg.norm(normal) == pytest.approx(1.0)
+    assert abs(float(np.dot(normal, n_true))) == pytest.approx(1.0, abs=1e-3)
+
+    xy = project_to_2d(pts_3d)
+    assert xy.shape == (len(pts_3d), 2)
+    np.testing.assert_allclose(xy[0], [0.0, 0.0], atol=1e-12)
+    # Pairwise 2D distances match true in-plane distances closely despite noise.
+    d_true = np.linalg.norm(uv[:, None, :] - uv[None, :, :], axis=-1)
+    d_proj = np.linalg.norm(xy[:, None, :] - xy[None, :, :], axis=-1)
+    np.testing.assert_allclose(d_proj, d_true, atol=1e-2)
 
 
 def test_calib_roundtrip(tmp_path):

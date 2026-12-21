@@ -18,6 +18,6 @@ def test_no_command_prints_help(capsys):
 
 
 def test_unbuilt_step_reports_itself(capsys):
-    rc = cli.main(["flatten", "outputs/x"])
+    rc = cli.main(["run", "video.mp4", "--calib", "calib.txt"])
     assert rc == 2
-    assert "step 6" in capsys.readouterr().err
+    assert "step 7" in capsys.readouterr().err

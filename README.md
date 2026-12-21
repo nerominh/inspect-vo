@@ -61,10 +61,10 @@ Keep the videos in `~/data/pilot/`, not in git.
 | 2 | Ingest | `inspect_vo/ingest.py` | Video content hash; table of frame index → **real source timestamp**, so tags point back to the exact moment | Hash and frame table exist for the pilot video | 🟡 code + tests merged into `main` ([guide](docs/INGEST.md)); needs a pilot video |
 | 3 | Run DPVO | `inspect_vo/trajectory.py` | Feed our frames and calibration to DPVO's Python API; save poses (TUM format) and the point cloud; repeated runs | Trajectory file exists for the pilot video (look at it with DPVO's `demo.py` first) | 🟡 code + tests merged into `main` ([guide](docs/TRAJECTORY.md)); needs a pilot video |
 | 4 | Detect failures | `inspect_vo/failures.py` | Flag sudden pose jumps (impossible speed or rotation) and split the path into trustworthy segments | A deliberately shaken test video gets split | ⬜ |
-| 5 | Scale to metres | `inspect_vo/scale.py` | Two frames plus their real distance → scale factor applied to the whole path | The pilot's two floor marks come out at the measured distance (±) | 🟡 code + tests done on `feat/scale` ([guide](docs/SCALE.md)); needs a pilot video |
-| 6 | Flatten | `inspect_vo/flatten.py` | Fit a plane to the path, take its least-varying axis as "up", project to 2D; write `map.json` and `map.png` | The pilot's map looks like the corridor | ⬜ |
+| 5 | Scale to metres | `inspect_vo/scale.py` | Two frames plus their real distance → scale factor applied to the whole path | The pilot's two floor marks come out at the measured distance (±) | 🟡 code + tests merged into `main` ([guide](docs/SCALE.md)); needs a pilot video |
+| 6 | Flatten | `inspect_vo/flatten.py` | Fit a plane to the path, take its least-varying axis as "up", project to 2D; write `map.json` and `map.png` | The pilot's map looks like the corridor | 🟡 code + tests done on `feat/flatten` ([guide](docs/FLATTEN.md)); needs a pilot video |
 | 7 | Batch + manifest | `inspect_vo/cli.py`, `inspect_vo/manifest.py` | One command runs steps 2–6 on many videos; writes a manifest per run (video hash, calibration, DPVO commit and weights, config, seed); one failed video does not stop the batch | A batch of 2+ videos produces outputs and manifests | ⬜ |
-| 8 | Tests | `tests/` | Scale and flatten on synthetic paths with known answers; calibration parsing; timestamp → frame mapping | All tests pass, none skipped | 🟡 CLI, calibration, ingest, trajectory, and scale tests pass (2 skipped for steps 4 & 6) |
+| 8 | Tests | `tests/` | Scale and flatten on synthetic paths with known answers; calibration parsing; timestamp → frame mapping | All tests pass, none skipped | 🟡 CLI, calibration, ingest, trajectory, scale, and flatten tests pass (1 skipped for step 4) |
 | 9 | Viewer | `viewer/` | Static web page: video and map side by side; scrubbing moves a dot on the map; tag, note, export report. No GPU needed | Tag the pilot's floor marks and export a report | ⬜ |
 | 10 | Evaluation | `evaluation/` | Tag error vs. tape-measured marks, loop error, drift vs. distance walked | Runs on the full recording campaign | ⬜ |
 
@@ -127,7 +127,7 @@ inspect-vo calibrate ~/data/pilot/checkerboard.mp4 --square-mm 25 --out calib/ph
 inspect-vo ingest    ~/data/pilot/corridor.mp4 --out outputs/corridor/                      # (built)
 inspect-vo track     outputs/corridor/ --calib calib/phone_minh.txt --runs 5                  # (built)
 inspect-vo scale     outputs/corridor/ --frames 120 840 --distance-m 10.0                  # (built)
-inspect-vo flatten   outputs/corridor/
+inspect-vo flatten   outputs/corridor/                                                       # (built)
 inspect-vo run       ~/data/pilot/*.mp4 --calib calib/phone_minh.txt   # steps 2–6 in one go
 ```
 
